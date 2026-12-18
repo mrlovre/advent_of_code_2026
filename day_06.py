@@ -1,18 +1,24 @@
 from collections import Counter, defaultdict
+from itertools import product
+
+type Coord = tuple[int, int]
 
 with open("input/day_06.txt", "r") as file:
     day_6 = file.read().split("\n")
 
-data: defaultdict[str, list[str]] = defaultdict(list)
-for entry in day_6:
-    left, rest = entry.split("-")
-    for e in rest.split(","):
-        data[left].append(e)
-        data[e].append(left)
+
+def load_data() -> defaultdict[str, list[str]]:
+    data: defaultdict[str, list[str]] = defaultdict(list)
+    for entry in day_6:
+        left, rest = entry.split("-")
+        for e in rest.split(","):
+            data[left].append(e)
+            data[e].append(left)
+
+    return data
 
 
-data_copy = data.copy()
-
+data = load_data()
 
 while len(data) > 1:
     counts: Counter[str] = Counter()
@@ -39,13 +45,9 @@ while len(data) > 1:
 # print(data)
 print(next(iter(data.keys())))
 
-# %%
-data: defaultdict[str, list[str]] = defaultdict(list)
-for entry in day_6:
-    left, rest = entry.split("-")
-    for e in rest.split(","):
-        data[left].append(e)
-        data[e].append(left)
+del data
+
+data = load_data()
 
 
 def search(init: str, final: str) -> int:
@@ -77,54 +79,54 @@ def l1_dist(coord1: tuple[int, int], coord2: tuple[int, int]) -> int:
     return abs(coord1[0] - coord2[0]) + abs(coord1[1] - coord2[1])
 
 
-dist_1 = search("1", "2026")
-dist_2 = search("2", "2026")
-dist_3 = search("3", "2026")
-
-dists = [dist_1, dist_2, dist_3]
-
-coord_1: tuple[int, int] = (47, 30)
-coord_2: tuple[int, int] = (29, 59)
-coord_3: tuple[int, int] = (56, 35)
-
-coords: list[tuple[int, int]] = [coord_1, coord_2, coord_3]
+nodes = ["1", "2", "3"]
+final = "2026"
+dists = [search(node, final) for node in nodes]
+coords: list[Coord] = [(47, 30), (29, 59), (56, 35)]
 
 dim = 200
 
 bounds = [k for k, v in data.items() if len(v) == 2]
 
+
+def identify(node: str, nodes: list[str], coords: list[Coord]) -> list[Coord]:
+    dists = [search(node, node_) for node_ in nodes]
+    candidates: list[Coord] = []
+    for i in range(1, dim + 1):
+        for j in range(1, dim + 1):
+            if all(
+                dist == l1_dist(coord, (i, j)) for coord, dist in zip(coords, dists)
+            ):
+                candidates.append((i, j))
+
+    return candidates
+
+
+bound_candidates = [identify(bound, nodes, coords) for bound in bounds]
+
+for quadruplet in product(*bound_candidates):
+    if all(
+        all(
+            sum(quadruplet[i][k] == quadruplet[j][k] for j in range(4)) == 2
+            for k in range(2)
+        )
+        for i in range(len(quadruplet))
+    ):
+        break
+else:
+    raise ValueError("No solution")
+
+bound_candidates = quadruplet
+
+nodes += bounds
+coords += bound_candidates
+dists += [search(node, final) for node in bounds]
+
 candidates = [
     (i, j)
     for i in range(1, 201)
     for j in range(1, 201)
-    if all(
-        dist == l1_dist(coord, (i, j))
-        for coord, dist in zip(coords, dists)
-    )
+    if all(dist == l1_dist(coord, (i, j)) for coord, dist in zip(coords, dists))
 ]
-
-for corner in bounds:
-    d1 = search(corner, "1")
-    d2 = search(corner, "2")
-    d3 = search(corner, "3")
-    target = search(corner, "2026")
-
-    for sx, sy in [(1, 1), (1, -1), (-1, 1), (-1, -1)]:
-        def relative_dist(coord):
-            return (
-                sx * (coord[0] - coord_1[0])
-                + sy * (coord[1] - coord_1[1])
-            )
-
-        if relative_dist(coord_2) != d2 - d1:
-            continue
-        if relative_dist(coord_3) != d3 - d1:
-            continue
-
-        candidates = [
-            c for c in candidates
-            if relative_dist(c) == target - d1
-        ]
-        break
 
 print(candidates)
