@@ -22,3 +22,4 @@ The script reads `input/day_01.txt` and prints its results to the terminal.
 | [04](day_04.py) | Shortest repeating periods compatible with the known colors in each line and in the combined sequence. |
 | [05](day_05.py) | Sums of distinct numbers reachable by applying calculator commands. |
 | [06](day_06.py) | The node left after pruning the graph and candidate coordinates for node `2026` based on shortest-path distances. |
+| [07](day_07.py) | Coordinates of `SHOVEL` and `X` from clues giving fixed positions, relative offsets, and midpoints. |
