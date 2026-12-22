@@ -1,4 +1,4 @@
-from typing import Final, override
+from typing import ClassVar, Final, override
 
 with open("input/day_09.txt") as file:
     maze_str = file.read()
@@ -63,6 +63,16 @@ class Tile:
 class Maze:
     DIR_X: Final[list[int]] = [0, -1, 1, 0]
     DIR_Y: Final[list[int]] = [-1, 0, 0, 1]
+    UNIT_DICT: ClassVar[dict[str, int]] = {
+        ".": 0,
+        "#": 0,
+        "|": 2,
+        "-": 3,
+        "F": 5,
+        "7": 7,
+        "L": 11,
+        "J": 13,
+    }
 
     chart: list[list[Tile]]
 
@@ -93,9 +103,18 @@ class Maze:
     def _iterate(self) -> bool:
         changes = False
 
-        for i in range(self._n):
-            for j in range(self._m):
-                if self[i, j].empty and len(dof := self._get_dof(i, j)) == 2:
+        for i in range(self._m):
+            for j in range(self._n):
+                if not self[i, j].empty:
+                    continue
+
+                dof = self._get_dof(i, j)
+                forced = [(ni, nj) for ni, nj in dof if not self[ni, nj].empty]
+
+                if len(forced) == 2:
+                    dof = forced
+
+                if len(dof) == 2:
                     (i1, j1), (i2, j2) = dof
                     symbol = self._dof_to_symbol(i, j, i1, j1, i2, j2)
 
@@ -105,7 +124,7 @@ class Maze:
         return changes
 
     def _bounded(self, i: int, j: int) -> bool:
-        return 0 <= i < self._n and 0 <= j < self._m
+        return 0 <= i < self._m and 0 <= j < self._n
 
     def _get_dof(self, i: int, j: int) -> list[tuple[int, int]]:
         dof: list[tuple[int, int]] = []
@@ -153,19 +172,9 @@ class Maze:
     def calculate_time(self) -> int:
         time = 0
         for i in range(self._m):
-            for j in range(self._m):
-                base = 1000 * i + j
-                unit = {
-                    ".": 0,
-                    "#": 0,
-                    "|": 2,
-                    "-": 3,
-                    "F": 5,
-                    "7": 7,
-                    "L": 11,
-                    "J": 13,
-                }[self[i, j].c]
-
+            for j in range(self._n):
+                base = 1000 * j + i + 1
+                unit = self.UNIT_DICT[self[i, j].c]
                 time += base * unit
 
         return time
@@ -178,4 +187,5 @@ class Maze:
 
 
 maze = Maze(maze_str).fix()
+print(maze)
 print(maze.calculate_time())
